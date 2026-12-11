@@ -1,0 +1,975 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Huffman Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: header + tab LCA/Huffman; tiap modul = kolom kiri (konsep, kontrol, hasil, analisis) + kolom kanan (visualisasi pohon) */
+:root{
+  --bg:#f2f4fa; --card:#ffffff; --fg:#172033; --muted:#5b6784; --line:#e0e5f1; --soft:#f5f7fc;
+  --accent:#4f46e5; --accent-fg:#ffffff; --accent-soft:#e9e8fd;
+  --lca:#f59e0b; --lca-soft:#fef3c7; --path:#6366f1; --path-soft:#dbe0ff; --other:#16a34a; --other-soft:#d9f5e3; --anc:#9333ea; --anc-soft:#f1e3ff; --inner:#0ea5e9; --inner-soft:#d8f0fc;
+  --good:#15803d; --good-bg:#e2f6e9; --warn-bg:#fff6dc; --warn-line:#f0b429; --bad:#b91c1c;
+  --edge:#2a3350; --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1424; --card:#171e33; --fg:#e8ecf8; --muted:#9aa6c4; --line:#2a3453; --soft:#1d2540;
+  --accent:#8b86ff; --accent-fg:#10142a; --accent-soft:#2a2f5e;
+  --lca:#fbbf24; --lca-soft:#4a3a10; --path:#8b93ff; --path-soft:#2b3170; --other:#4ade80; --other-soft:#173a2a; --anc:#c084fc; --anc-soft:#3a2455; --inner:#38bdf8; --inner-soft:#143a52;
+  --good:#6ee7a0; --good-bg:#16382a; --warn-bg:#3a3014; --warn-line:#b8860b; --bad:#fca5a5; --edge:#8e9bc4; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1424; --card:#171e33; --fg:#e8ecf8; --muted:#9aa6c4; --line:#2a3453; --soft:#1d2540;
+  --accent:#8b86ff; --accent-fg:#10142a; --accent-soft:#2a2f5e;
+  --lca:#fbbf24; --lca-soft:#4a3a10; --path:#8b93ff; --path-soft:#2b3170; --other:#4ade80; --other-soft:#173a2a; --anc:#c084fc; --anc-soft:#3a2455; --inner:#38bdf8; --inner-soft:#143a52;
+  --good:#6ee7a0; --good-bg:#16382a; --warn-bg:#3a3014; --warn-line:#b8860b; --bad:#fca5a5; --edge:#8e9bc4; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.55 Inter,system-ui,sans-serif;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+header.top h1{margin:0;font-size:20px;letter-spacing:-.01em}
+header.top p{margin:0;color:var(--muted);font-size:12px}
+nav.tabs{display:flex;gap:6px;background:var(--soft);padding:4px;border-radius:10px}
+nav.tabs button{border:0;background:none;color:var(--muted);font:600 13px Inter,sans-serif;padding:8px 16px;border-radius:7px;cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.card h2{margin:0 0 10px;font-size:14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.card p{margin:0 0 8px}
+.card ol{margin:6px 0 0;padding-left:20px}
+.muted{color:var(--muted)} .small{font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.row label{font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px}
+select,input[type=number],input[type=text],textarea{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+input[type=number]{width:84px}
+textarea{width:100%;font-family:var(--mono);font-size:12px;resize:vertical}
+input[type=range]{accent-color:var(--accent);flex:1;min-width:120px}
+.btn{font:600 13px Inter,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:7px 13px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.sm{padding:3px 9px;font-size:11px;border-radius:6px}
+.chip{font:600 12px Inter,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:20px;padding:5px 12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.result{background:var(--warn-bg);border-left:4px solid var(--warn-line);border-radius:8px;padding:10px 14px;margin-bottom:10px}
+.result.err{border-left-color:var(--bad);color:var(--bad)}
+.mono{font-family:var(--mono);font-size:12px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:var(--soft);font-weight:600}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+.viz{background:var(--soft);border:1px solid var(--line);border-radius:12px;overflow-x:auto;padding:8px}
+.viz svg{display:block;margin:0 auto;max-width:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:11px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:10px}
+.stat{background:var(--soft);border-radius:8px;padding:8px 10px}
+.stat b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--muted)}
+.bars{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.bar{display:grid;grid-template-columns:130px minmax(0,1fr) 90px;gap:8px;align-items:center;font-size:12px}
+.bar .t{height:14px;background:var(--soft);border-radius:4px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--accent);border-radius:4px;min-width:2px}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.bits{background:var(--soft);border-radius:8px;padding:10px;word-break:break-all;font-family:var(--mono);font-size:12px}
+.ok{color:var(--good);font-weight:700}
+.save{background:var(--good-bg);border-left:4px solid var(--good);border-radius:8px;padding:10px 14px;margin-top:10px}
+.node text{font:700 11px Inter,sans-serif;fill:var(--fg);text-anchor:middle;pointer-events:none}
+.node{cursor:pointer}
+.lbl{font:600 10px var(--mono);fill:var(--muted);text-anchor:middle}
+@media(prefers-reduced-motion:no-preference){.bar .t i{transition:width .4s}}
+[hidden]{display:none!important}
+.scr{max-height:130px;overflow:auto;resize:vertical}
+textarea#h-bits{resize:vertical;max-height:none}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px}
+.chart svg{display:block;width:100%;height:auto}
+.ax{font:11px Inter,sans-serif;fill:var(--muted)}
+h3.sub{font-size:13px;margin:14px 0 6px}
+ol.insight{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.btn:disabled{opacity:.55;cursor:wait}
+.ins-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.ins-card{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.ins-card b{color:var(--accent);display:block;margin-bottom:4px}
+.ins-card p{margin:0!important;color:var(--fg)}
+/* Laporan */
+#sec-rep{display:block}
+.doc{max-width:900px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:14px}
+.doc h1{margin:0;font-size:22px}
+.doc h2.sec{font-size:17px;margin:18px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--accent)}
+.doc h3{font-size:13px;margin:14px 0 6px}
+.doc td,.doc th{white-space:normal;word-break:normal;overflow-wrap:anywhere}
+.doc th{overflow-wrap:normal}
+.doc pre{margin:0;white-space:pre-wrap;word-break:break-all;overflow-wrap:anywhere;background:var(--soft);border-radius:8px;padding:10px;font:12px/1.5 var(--mono)}
+.doc .kv{display:grid;grid-template-columns:minmax(140px,220px) minmax(0,1fr);gap:4px 12px;font-size:13px}
+.doc .kv b{color:var(--muted);font-weight:600}
+
+@media print{
+  :root:root:root{--bg:#fff;--card:#fff;--fg:#111;--muted:#444;--line:#cfd5e3;--soft:#f3f5fa;--accent:#4f46e5;--accent-fg:#fff;--accent-soft:#e9e8fd;--lca:#f59e0b;--lca-soft:#fef3c7;--path:#6366f1;--path-soft:#dbe0ff;--other:#16a34a;--other-soft:#d9f5e3;--anc:#9333ea;--anc-soft:#f1e3ff;--inner:#0ea5e9;--inner-soft:#d8f0fc;--good:#15803d;--good-bg:#e2f6e9;--warn-bg:#fff6dc;--warn-line:#f0b429;--bad:#b91c1c;--edge:#2a3350;color-scheme:light}
+  html,body{background:#fff!important;color:#111!important;padding:0!important;margin:0!important;font-size:10.5px!important;width:100%!important;height:auto!important;overflow:visible!important}
+  .wrap{max-width:none!important;width:100%!important;display:block!important}
+  header.top nav,#pdf-btn,#pdf-menu,#pdf-msg,.noprint,[hidden]{display:none!important}
+  .cols,.col{display:block!important;width:100%!important}
+  header.top{border:0;padding:0 0 8px;margin-bottom:8px;border-bottom:1px solid var(--line);border-radius:0}
+  .doc{max-width:none!important;width:100%!important;display:block!important}
+  .card{border:1px solid var(--line)!important;padding:10px 12px!important;margin-bottom:10px!important;border-radius:8px!important;overflow:visible!important;break-inside:auto}
+  .tbl,.viz,.chart,.bits,pre,textarea,div,section{
+    overflow:visible!important;
+    overflow-x:visible!important;
+    overflow-y:visible!important;
+    max-height:none!important;
+    height:auto!important;
+  }
+  table{width:100%!important;table-layout:auto!important;page-break-inside:auto;font-size:9.5px!important}
+  th,td{white-space:normal!important;word-break:break-word!important;overflow-wrap:anywhere!important;padding:5px 6px!important}
+  tr{break-inside:avoid;page-break-inside:avoid}
+  thead{display:table-header-group}
+  pre,.bits,.mono{white-space:pre-wrap!important;word-break:break-all!important;overflow-wrap:anywhere!important;max-width:100%!important}
+  .viz{padding:4px!important;text-align:center}
+  .viz svg,.chart svg{
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    height:auto!important;
+    max-height:210mm!important;
+    display:block!important;
+  }
+  .bar{grid-template-columns:140px minmax(0,1fr) 85px!important}
+  .bar>span:first-child{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+  h1,h2,h2.sec,h3{break-after:avoid;page-break-after:avoid}
+  .viz,.chart,.kv,.stats{break-inside:avoid;page-break-inside:avoid}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  @page{size:A4 portrait;margin:12mm}
+}
+</style>
+<div class="wrap">
+<header class="top">
+  <div><h1>Huffman Lab</h1><p>Visualisasi pohon Huffman dan prosesnya: encode, decode, dan analisis kompresi</p></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-huff" aria-selected="true" data-t="huffman">Huffman</button>
+    <button role="tab" id="tab-rep" aria-selected="false" data-t="laporan">Laporan</button>
+  </nav>
+  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;position:relative">
+    <button class="btn pri" id="pdf-btn" aria-haspopup="menu" aria-expanded="false">Unduh PDF ▾</button>
+    <div id="pdf-menu" hidden role="menu" style="position:absolute;top:100%;right:0;margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.15);z-index:50;min-width:230px;display:flex;flex-direction:column;gap:4px">
+      <button class="btn" id="opt-dl-pdf" role="menuitem" style="text-align:left;border:0">Simpan File PDF (Tab Aktif)</button>
+      <button class="btn" id="opt-print-pdf" role="menuitem" style="text-align:left;border:0">Print / Cetak (Tab Aktif)</button>
+    </div>
+    <span class="small muted" id="pdf-msg" role="status"></span>
+  </div>
+</header>
+
+<!-- ===== HUFFMAN ===== -->
+<section id="sec-huff" class="cols">
+  <div class="col">
+    <div class="card">
+      <h2>Konsep &amp; algoritma Huffman Coding</h2>
+      <p>Algoritma kompresi lossless yang memberi kode biner berbeda panjang pada tiap karakter: yang sering muncul mendapat kode pendek.</p>
+      <ol class="small">
+        <li>Hitung frekuensi tiap karakter.</li>
+        <li>Gabung dua simpul berfrekuensi terkecil berulang kali sampai tersisa satu akar.</li>
+        <li>Beri label cabang kiri 0 dan kanan 1.</li>
+        <li>Kode sebuah karakter adalah label dari akar ke daunnya (prefix code).</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h2>Dataset &amp; input teks</h2>
+      <div class="row" id="h-chips"></div>
+            <div class="row">
+        <label>Unggah .txt <input type="file" id="h-file" accept=".txt,text/plain"></label>
+      </div>
+      <textarea id="h-text" rows="3" aria-label="Teks yang dikompresi"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn pri" id="h-go">Proses</button><span class="small muted" id="h-info"></span></div>
+    </div>
+    <div class="card">
+      <h2>Hasil kompresi</h2>
+      <div class="stats" id="h-stats"></div>
+      <div id="h-bars" class="bars"></div>
+      <div id="h-save"></div>
+    </div>
+    <div class="card">
+      <h2>Encode &amp; decode</h2>
+      <p class="small muted">Encode (seluruh teks):</p>
+      <div class="bits scr" id="h-enc"></div>
+      <p class="small muted" style="margin-top:10px">Dekode manual: ketik atau ubah deret bit.</p>
+      <textarea id="h-bits" rows="2" aria-label="Deret bit untuk didekode"></textarea>
+      <div id="h-dec" class="scr" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>Tabel frekuensi &amp; kode</h2>
+      <div class="tbl" style="max-height:360px;overflow-y:auto"><table><thead><tr><th>Karakter</th><th class="num">Frekuensi</th><th class="num">Peluang</th><th>Kode</th><th class="num">Bit</th></tr></thead><tbody id="h-tbl"></tbody></table></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <h2>Pembentukan pohon Huffman</h2>
+      <div class="row">
+        <button class="btn" id="h-prev">&larr;</button>
+        <input type="range" id="h-step" min="0" max="0" value="0" aria-label="Langkah penggabungan">
+        <button class="btn" id="h-next">&rarr;</button>
+        <button class="btn" id="h-play">Putar</button>
+      </div>
+      <div class="small muted" id="h-steptxt" style="margin-bottom:8px"></div>
+      <div class="viz" id="h-viz"></div>
+      <div class="legend">
+        <span><i style="border-color:var(--other);background:var(--other-soft)"></i>Daun (karakter)</span>
+        <span><i style="border-color:var(--inner);background:var(--inner-soft)"></i>Simpul gabungan</span>
+        <span><i style="border-color:var(--anc);background:var(--anc-soft)"></i>Simpul terbaru / akar</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Tantangan Plus: ukuran data vs rasio kompresi</h2>
+      <p class="small muted">Dihitung dari dataset atau teks yang sedang aktif di bagian "Dataset &amp; input teks".</p>
+      <div class="row">
+        <button class="btn" id="hs-run">Hitung ulang</button>
+      </div>
+      <div id="hs-out"></div>
+    </div>
+    <div class="card">
+      <h2>Analisis: perbandingan antar dataset</h2>
+      <p class="small muted">Dihitung otomatis untuk semua dataset bawaan dan input aktif (baris yang disorot). Batang = efisiensi kompresi (penghematan dalam %, makin panjang makin baik). Rasio = Sebelum : Sesudah (bit ASCII 8-bit : bit Huffman).</p>
+      <div id="h-cmp"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== LAPORAN ===== -->
+<section id="sec-rep" hidden>
+  <div class="doc">
+    <div class="card noprint">
+      <b>Laporan Lengkap Siap Unduh</b>
+      <p class="small muted" style="margin:4px 0 0">Pratinjau di bawah memuat seluruh hasil tanpa pemotongan scroll. Klik <b>Unduh PDF</b> di pojok kanan atas untuk menyimpan file PDF lengkap.</p>
+    </div>
+    <div class="card" id="rep-body"></div>
+  </div>
+</section>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const fmt=(n,d=0)=>n.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function svgEl(n,at,txt){const e=document.createElementNS(NS,n);for(const k in at)e.setAttribute(k,at[k]);if(txt!=null)e.textContent=txt;return e}
+/* dipakai oleh kode PDF & laporan */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+
+/* ---------- Tab ---------- */
+function showTab(t){
+  const m={huffman:'#sec-huff',laporan:'#sec-rep'};
+  for(const k in m)$(m[k]).hidden=k!==t;
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));
+  try{history.replaceState(null,'','#'+t)}catch(e){}
+  if(t==='laporan'&&window.openReport)openReport();
+}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+</script>
+<script>
+/* ---------- Dataset teks ---------- */
+const PARA=`Pohon adalah struktur data hierarkis yang terdiri dari simpul dan sisi. Setiap pohon memiliki satu akar, dan setiap simpul dapat memiliki anak. Pohon biner membatasi jumlah anak menjadi paling banyak dua, yaitu anak kiri dan anak kanan. Pohon pencarian biner menyimpan kunci sehingga semua kunci di subpohon kiri lebih kecil dan semua kunci di subpohon kanan lebih besar daripada kunci pada simpul induk. Dengan susunan itu, pencarian, penyisipan, dan penghapusan dapat dilakukan dalam waktu sebanding dengan tinggi pohon. Pada pohon yang seimbang, tinggi hanya sekitar logaritma dari jumlah simpul, sehingga operasi menjadi sangat cepat. Pada pohon yang miring, tingginya sama dengan jumlah simpul dan kinerjanya turun menjadi seperti daftar berantai. Kode Huffman memakai pohon biner untuk memampatkan data: karakter yang sering muncul diberi kode pendek, sedangkan karakter yang jarang muncul diberi kode panjang. Karena tidak ada kode yang menjadi awalan kode lain, deretan bit dapat dibaca kembali tanpa ambiguitas.`;
+function genDNA(){const r=rng(11),o=[];const w=[['A',.4],['T',.35],['G',.15],['C',.1]];for(let i=0;i<20000;i++){let x=r(),s=0;for(const[c,p]of w){s+=p;if(x<s){o.push(c);break}}}return o.join('')}
+function genLog(){
+  const r=rng(23),m=['GET','GET','GET','POST','GET','PUT'],p=['/index.html','/api/users','/api/login','/static/app.js','/images/logo.png','/produk/12','/keranjang'],c=['200','200','200','200','304','404','500'];
+  const o=[];for(let i=0;i<1500;i++){const pick=a=>a[Math.floor(r()*a.length)];o.push(`${pick(m)} ${pick(p)} ${pick(c)} ${Math.floor(r()*900)+100}ms`)}return o.join('\n')
+}
+function genRand(){const r=rng(5),a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';let o='';for(let i=0;i<10000;i++)o+=a[Math.floor(r()*62)];return o}
+const HD=[1,2,5,10,50].map(kb=>({id:'kb'+kb,nama:'Teks acak '+kb+' KB',gen:()=>corpText(CORP[0]).slice(0,kb*1024)}));
+const hcache={};
+const getText=id=>hcache[id]??(hcache[id]=HD.find(d=>d.id===id).gen());
+
+/* ---------- Algoritma Huffman ---------- */
+const utf8=s=>new TextEncoder().encode(s).length;
+function huffman(text){
+  const chars=Array.from(text),freq=new Map();
+  for(const c of chars)freq.set(c,(freq.get(c)||0)+1);
+  let id=0;
+  const leaves=[...freq].map(([c,f])=>({c,f,id:id++,l:null,r:null})).sort((a,b)=>b.f-a.f||a.c.localeCompare(b.c));
+  leaves.forEach((x,i)=>x.id=i);id=leaves.length;
+  const cmp=(a,b)=>a.f-b.f||a.id-b.id;
+  let q=[...leaves].sort(cmp);const merges=[];
+  while(q.length>1){
+    const a=q.shift(),b=q.shift(),n={c:null,f:a.f+b.f,id:id++,l:a,r:b};
+    merges.push({a,b,n});
+    let i=0;while(i<q.length&&cmp(q[i],n)<0)i++;q.splice(i,0,n);
+  }
+  const root=q[0],codes=new Map();
+  if(!root)return{chars,freq,leaves,merges,root:null,codes,total:0};
+  if(!root.l){codes.set(root.c,'0')}
+  else(function w(n,p){if(!n.l){codes.set(n.c,p);return}w(n.l,p+'0');w(n.r,p+'1')})(root,'');
+  return{chars,freq,leaves,merges,root,codes,total:chars.length};
+}
+function encode(H){const o=[];for(const c of H.chars)o.push(H.codes.get(c));return o.join('')}
+function decode(H,bits){
+  let out='',n=H.root,bad=false;
+  if(!n)return{text:'',bad:false,rest:0};
+  if(!n.l){for(const b of bits){if(b==='0')out+=n.c;else bad=true}return{text:out,bad,rest:0}}
+  for(const b of bits){
+    if(b!=='0'&&b!=='1'){bad=true;continue}
+    n=b==='0'?n.l:n.r;
+    if(!n.l){out+=n.c;n=H.root}
+  }
+  return{text:out,bad,rest:n===H.root?0:1};
+}
+function metrics(text,H){
+  const N=H.total,k=H.leaves.length;
+  let ent=0,bits=0;
+  for(const lf of H.leaves){const p=lf.f/N;ent-=p*Math.log2(p);bits+=lf.f*H.codes.get(lf.c).length}
+  const ascii=utf8(text)*8,fixed=N*Math.max(1,Math.ceil(Math.log2(k))),header=k*16;
+  return{N,k,ent,bits,avg:bits/N,ascii,fixed,header,ratio:bits/ascii,ratioH:(bits+header)/ascii,save:(1-bits/ascii)*100,eff:ent/(bits/N)*100};
+}
+/* Rasio = Sebelum : Sesudah (mis. 2,01 : 1); efisiensi kompresi = penghematan dalam % */
+const rs=(b,a)=>a>0?fmt(b/a,2)+' : 1':'—';
+const vis=c=>c===' '?'␣':c==='\n'?'↵':c==='\t'?'⇥':c;
+</script>
+<script>
+/* ---------- UI Huffman ---------- */
+let H=null,M=null,curText='',playT=null,activeId='kb1';
+const chips=$('#h-chips');
+function renderChips(){
+  chips.innerHTML=HD.map(d=>`<button class="chip" data-id="${d.id}" aria-pressed="${d.id===activeId}">${esc(d.nama)}</button>`).join('');
+}
+chips.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;activeId=b.dataset.id;$('#h-text').value=getText(activeId);renderChips();process()};
+$('#h-go').onclick=()=>{activeId='';renderChips();process()};
+$('#h-file').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    const t=String(rd.result).slice(0,500000);
+    hcache.file=t;
+    const d=HD.find(x=>x.id==='file');
+    if(d)d.nama='File: '+f.name;else HD.push({id:'file',nama:'File: '+f.name,gen:()=>hcache.file});
+    activeId='file';$('#h-text').value=t;renderChips();process();buildCompare();if(typeof runHStudy==='function')runHStudy();
+  };
+  rd.readAsText(f);
+};
+
+function process(){
+  stopPlay();
+  curText=$('#h-text').value;
+  if(!curText){
+    $('#h-info').textContent='Teks kosong. Ketik sesuatu atau pilih dataset.';return}
+  H=huffman(curText);M=metrics(curText,H);
+  $('#h-info').textContent=`${fmt(M.N)} karakter · ${fmt(M.k)} simbol unik`;
+  if(typeof runHStudy==='function')runHStudy();
+  if(typeof buildCompare==='function')buildCompare();
+  $('#h-stats').innerHTML=[
+    ['Karakter',fmt(M.N)],['Simbol unik',fmt(M.k)],['Entropi (bit/kar)',fmt(M.ent,3)],['Rata-rata kode (bit/kar)',fmt(M.avg,3)],['Efisiensi kompresi (hemat)',fmt(M.save,1)+'%']
+  ].map(([a,b])=>`<div class="stat"><b>${b}</b><span>${a}</span></div>`).join('');
+  const rows=[['ASCII 8-bit',M.ascii],['Panjang tetap '+Math.max(1,Math.ceil(Math.log2(M.k)))+' bit',M.fixed],['Huffman',M.bits],['Huffman + tabel kode',M.bits+M.header]];
+  const mx=Math.max(...rows.map(r=>r[1]));
+  $('#h-bars').innerHTML=rows.map(([n,v])=>`<div class="bar"><span>${n}</span><span class="t"><i style="width:${v/mx*100}%"></i></span><span class="v">${fmt(v)} bit</span></div>`).join('');
+  const sv=M.save,ratioTxt=rs(M.ascii,M.bits);
+  $('#h-save').innerHTML=`<div class="save"><b>Efisiensi kompresi:</b> ASCII 8-bit = ${fmt(M.ascii)} bit, Huffman = ${fmt(M.bits)} bit. ${sv>=0?`Hemat <b>${fmt(sv,1)}%</b>`:`Lebih besar <b>${fmt(-sv,1)}%</b>`} (rasio ${ratioTxt}).
+    <div class="small muted">Dengan tabel kode (≈${fmt(M.header)} bit) rasio menjadi ${rs(M.ascii,M.bits+M.header)} (efisiensi ${fmt((1-M.ratioH)*100,1)}%)${M.ratioH>1?', yaitu data sekecil ini tidak layak dikompresi':''}. Batas teoretis (entropi): ${fmt(M.ent*M.N)} bit.</div></div>`;
+  showEncDec();
+  const T2=[...H.leaves].sort((a,b)=>b.f-a.f);
+  $('#h-tbl').innerHTML=T2.slice(0,300).map(l=>{const c=H.codes.get(l.c);return`<tr><td><b>${esc(vis(l.c))}</b></td><td class="num">${fmt(l.f)}</td><td class="num">${fmt(l.f/M.N*100,2)}%</td><td class="mono">${c}</td><td class="num">${c.length}</td></tr>`}).join('')
+    +(T2.length>300?`<tr><td colspan="5" class="muted">… ${T2.length-300} simbol lainnya</td></tr>`:'');
+  const ms=H.merges.length;
+  const sl=$('#h-step');sl.max=ms;sl.value=ms;drawStep(ms);
+}
+function showEncDec(){
+  const full=encode(H),back=decode(H,full);
+  const part=H.chars,sp=part.map(c=>H.codes.get(c)).join(' ');
+  $('#h-enc').innerHTML=`${esc(part.map(vis).join(''))} → ${sp}<br><span class="muted">${fmt(M.bits)} bit total, seluruh ${fmt(H.chars.length)} karakter ditampilkan</span>`;
+  $('#h-bits').value=full;
+  $('#h-dec').dataset.verify=back.text===curText?'1':'0';
+  decManual();
+}
+function decManual(){
+  const bits=$('#h-bits').value.replace(/\s+/g,''),r=decode(H,bits);
+  const ok=$('#h-dec').dataset.verify==='1';
+  $('#h-dec').innerHTML=`<div class="mono" style="word-break:break-all;white-space:pre-wrap">${esc(bits)} → <b class="ok">${esc(r.text.replace(/\n/g,'↵'))}</b></div>
+  ${r.bad?'<div class="small" style="color:var(--bad)">Ada karakter selain 0 dan 1 yang diabaikan.</div>':''}${r.rest?'<div class="small muted">Bit terakhir belum membentuk satu karakter utuh.</div>':''}
+  <div class="small ${ok?'ok':''}" style="margin-top:6px">${ok?'✓ Verifikasi: dekode seluruh hasil encode kembali persis sama dengan teks asli (lossless).':'✗ Verifikasi gagal.'}</div>`;
+}
+$('#h-bits').oninput=()=>{if(H)decManual()};
+
+/* ---------- Pohon bertahap ---------- */
+function forestAt(s){
+  const cmp=(a,b)=>a.f-b.f||a.id-b.id;
+  let q=[...H.leaves].sort(cmp);
+  for(let i=0;i<s;i++){
+    const{a,b,n}=H.merges[i];
+    q=q.filter(x=>x!==a&&x!==b);
+    let j=0;while(j<q.length&&cmp(q[j],n)<0)j++;q.splice(j,0,n);
+  }
+  return q;
+}
+function drawStep(s,target){
+  if(!H)return;
+  const ms=H.merges.length,roots=forestAt(s),latest=s>0?H.merges[s-1].n:null;
+  const lab=n=>n.l?'simpul':`'${vis(n.c)}'`;
+  const qtxt=roots.slice(0,10).map(n=>n.l?`[${n.f}]`:`${vis(n.c)}:${n.f}`).join('  ')+(roots.length>10?' …':'');
+  if(!target)$('#h-steptxt').innerHTML=(s===0?`<b>Langkah 0 / ${ms}</b>: ${H.leaves.length} daun, diurutkan dari frekuensi terkecil.`:`<b>Langkah ${s} / ${ms}</b>: gabung ${esc(lab(H.merges[s-1].a))} (${H.merges[s-1].a.f}) + ${esc(lab(H.merges[s-1].b))} (${H.merges[s-1].b.f}) → simpul ${H.merges[s-1].n.f}.`)+`<br>Antrean: <span class="mono">${esc(qtxt)}</span>`;
+  const viz=target||$('#h-viz');
+  if(H.leaves.length>64){viz.innerHTML='<p class="muted" style="padding:16px">Jumlah simbol terlalu banyak untuk digambar ('+H.leaves.length+'). Lihat tabel kode di kiri; langkah penggabungan tetap tercatat di atas.</p>';return}
+  let c=0,maxd=0;const dx=44,r=15,dy=64;
+  const walk=(n,d)=>{n.dp=d;if(d>maxd)maxd=d;if(!n.l){n.cx=c++;return}walk(n.l,d+1);walk(n.r,d+1);n.cx=(n.l.cx+n.r.cx)/2};
+  roots.forEach(n=>{walk(n,0);c+=0.5});
+  const W=(c+1)*dx,Hh=(maxd+1)*dy+36;
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${Hh}`,width:W,height:Hh,role:'img','aria-label':'Pohon Huffman'});
+  svg.style.width=W+'px';svg.style.minWidth='100%';
+  const P=n=>[(n.cx+.5)*dx+8,n.dp*dy+r+14];
+  const eg=svgEl('g',{}),ng=svgEl('g',{});
+  const rec=n=>{
+    const[x,y]=P(n);
+    if(n.l){
+      [[n.l,'0'],[n.r,'1']].forEach(([ch,b])=>{
+        const[x2,y2]=P(ch);
+        eg.append(svgEl('line',{x1:x,y1:y,x2,y2,stroke:'var(--edge)','stroke-width':1.8}));
+        const mx=(x+x2)/2,my=(y+y2)/2;
+        eg.append(svgEl('rect',{x:mx-7,y:my-8,width:14,height:15,rx:3,fill:'var(--card)',stroke:'var(--line)'}));
+        eg.append(svgEl('text',{x:mx,y:my+3.5,class:'lbl'},b));
+        rec(ch)});
+    }
+    const isTop=n===latest||(s===ms&&n===H.root);
+    const k=n.l?(isTop?'anc':'inner'):'other',[a,b]=[`--${k==='anc'?'anc':k==='inner'?'inner':'other'}`,`--${k==='anc'?'anc':k==='inner'?'inner':'other'}-soft`];
+    const g=svgEl('g',{class:'node'});g.style.cursor='default';
+    g.append(svgEl('circle',{cx:x,cy:y,r,fill:`var(${b})`,stroke:`var(${a})`,'stroke-width':2.5}));
+    g.append(svgEl('text',{x,y:y+4},n.l?String(n.f):vis(n.c)));
+    if(!n.l)g.append(svgEl('text',{x,y:y+r+13,style:'font-size:10px;fill:var(--muted);font-weight:500'},`(${n.f})`));
+    ng.append(g);
+  };
+  roots.forEach(rec);
+  svg.append(eg,ng);viz.replaceChildren(svg);
+}
+$('#h-step').oninput=e=>{stopPlay();drawStep(+e.target.value)};
+const stepBy=d=>{const sl=$('#h-step');sl.value=Math.max(0,Math.min(+sl.max,+sl.value+d));drawStep(+sl.value)};
+$('#h-prev').onclick=()=>{stopPlay();stepBy(-1)};
+$('#h-next').onclick=()=>{stopPlay();stepBy(1)};
+function stopPlay(){if(playT){clearInterval(playT);playT=null}$('#h-play').textContent='Putar'}
+$('#h-play').onclick=()=>{
+  if(playT){stopPlay();return}
+  const sl=$('#h-step');if(+sl.value>=+sl.max)sl.value=0;drawStep(+sl.value);
+  $('#h-play').textContent='Jeda';
+  playT=setInterval(()=>{if(+sl.value>=+sl.max){stopPlay();return}stepBy(1)},900);
+};
+
+/* ---------- Perbandingan dataset ---------- */
+const cmpCache={};
+function buildCompare(){
+  const base=HD.map(d=>{const t=getText(d.id);let c=cmpCache[d.id];if(!c||c.t!==t){c=cmpCache[d.id]={t,m:metrics(t,huffman(t))}}return{d,m:c.m,cur:!!curText&&t===curText}});
+  const rows=(curText&&M&&!base.some(x=>x.cur))?[...base,{d:{id:'__input',nama:'Input aktif: '+(typeof curName==='function'?curName():'Input teks Anda')},m:M,cur:true}]:base;
+  $('#h-cmp').innerHTML=`<div class="bars">${rows.map(({d,m,cur})=>`<div class="bar"${cur?' style="font-weight:700;color:var(--accent)"':''}><span title="${esc(d.nama)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.nama)}</span><span class="t"><i style="width:${Math.max(0,Math.min(100,m.save))}%${cur?';background:var(--lca)':''}"></i></span><span class="v">${fmt(m.save,1)}%</span></div>`).join('')}</div>
+  <div class="tbl"><table><thead><tr><th>Dataset</th><th class="num">Karakter</th><th class="num">Simbol</th><th class="num">ASCII (bit)</th><th class="num">Huffman (bit)</th><th class="num">Rasio (Sebelum : Sesudah)</th><th class="num">Efisiensi kompresi</th><th class="num">Entropi</th><th class="num">Rata² bit</th></tr></thead><tbody>${
+    rows.map(({d,m,cur})=>`<tr${cur?' style="background:var(--accent-soft)"':''}><td>${esc(d.nama)}${cur&&d.id!=='__input'?' (input aktif)':''}</td><td class="num">${fmt(m.N)}</td><td class="num">${m.k}</td><td class="num">${fmt(m.ascii)}</td><td class="num">${fmt(m.bits)}</td><td class="num"><b>${rs(m.ascii,m.bits)}</b></td><td class="num">${fmt(m.save,1)}%</td><td class="num">${fmt(m.ent,3)}</td><td class="num">${fmt(m.avg,3)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="small muted" id="h-cmp-note"></p>`;
+  hCmp=base;hCmpAll=rows;if(typeof cmpNote==='function')cmpNote();
+}
+renderChips();
+</script>
+<script>
+/* ---------- Grafik garis generik (kategori di sumbu x) ---------- */
+const SCOL=['--accent','--lca','--other','--anc','--inner'];
+const PCOL=['#4f46e5','#d97706','#16a34a','#9333ea','#0ea5e9'];
+function niceTicks(min,max,n=5){
+  if(max<=min)max=min+1;
+  const raw=(max-min)/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;
+  const step=(f<=1?1:f<=2?2:f<=5?5:10)*p,a=Math.floor(min/step+1e-9)*step,t=[];
+  for(let v=a;v<max+step*0.999;v+=step)t.push(+v.toFixed(10));
+  return t;
+}
+function yScale(series,o){
+  const all=series.flatMap(s=>s.vals).filter(v=>v!=null&&isFinite(v));
+  if(o.log){
+    const pos=all.filter(v=>v>0),lo=Math.floor(Math.log10(Math.min(...pos))),hi=Math.ceil(Math.log10(Math.max(...pos)));
+    const h2=hi===lo?hi+1:hi,t=[];for(let k=lo;k<=h2;k++)t.push(Math.pow(10,k));
+    return{ticks:t,map:v=>(Math.log10(Math.max(v,1e-12))-lo)/(h2-lo)};
+  }
+  let mn=Math.min(...all),mx=Math.max(...all);if(o.zero)mn=0;if(o.pad!=null){const sp=Math.max(o.pad,(mx-mn)*1.3),mid=(mx+mn)/2;mn=mid-sp/2;mx=Math.min(100,mid+sp/2)}
+  const t=niceTicks(mn,mx),a=t[0],b=t[t.length-1];
+  return{ticks:t,map:v=>(v-a)/(b-a)};
+}
+function lineChart(o){
+  const W=o.W||640,H=o.H||300,L=64,R=52,Tp=20,B=70,iw=W-L-R,ih=H-Tp-B;
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':o.title||'Grafik'});
+  const ys=yScale(o.series,o),n=o.x.length;
+  const X=i=>L+iw*(i+.5)/n,Y=v=>Tp+ih*(1-ys.map(v));
+  if(o.mark!=null&&o.mark>=0)svg.append(svgEl('rect',{x:X(o.mark)-iw/n/2,y:Tp,width:iw/n,height:ih,fill:'var(--accent-soft)',opacity:.9}));
+  ys.ticks.forEach(t=>{
+    svg.append(svgEl('line',{x1:L,x2:W-R,y1:Y(t),y2:Y(t),stroke:'var(--line)'}));
+    svg.append(svgEl('text',{x:L-8,y:Y(t)+4,class:'ax',style:'text-anchor:end'},o.fy(t)));
+  });
+  o.x.forEach((lb,i)=>svg.append(svgEl('text',{x:X(i),y:Tp+ih+18,class:'ax',style:'text-anchor:middle'+(i===o.mark?';font-weight:700;fill:var(--accent)':'')},lb)));
+  svg.append(svgEl('text',{x:L+iw/2,y:Tp+ih+36,class:'ax',style:'text-anchor:middle;font-weight:600'},o.xTitle||''));
+  const yt=svgEl('text',{x:14,y:Tp+ih/2,class:'ax',style:'text-anchor:middle;font-weight:600',transform:`rotate(-90 14 ${Tp+ih/2})`},o.yTitle||'');
+  svg.append(yt);
+  o.series.forEach(s=>{
+    const col=`var(${SCOL[s.ci%5]})`,pts=s.vals.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);
+    if(s.area&&pts.length>1)svg.append(svgEl('polygon',{points:[...pts,[pts[pts.length-1][0],Tp+ih],[pts[0][0],Tp+ih]].map(p=>p.join(',')).join(' '),fill:col,opacity:.14}));
+    if(pts.length>1)svg.append(svgEl('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:col,'stroke-width':s.bold===false?1.6:2.6,'stroke-linejoin':'round',opacity:s.bold===false?.75:1}));
+    pts.forEach(p=>svg.append(svgEl('circle',{cx:p[0],cy:p[1],r:3.6,fill:'var(--card)',stroke:col,'stroke-width':2})));
+    if(o.act!=null&&o.act>=0&&s.vals[o.act]!=null)svg.append(svgEl('circle',{cx:X(o.act),cy:Y(s.vals[o.act]),r:8,fill:'#f59e0b',stroke:'#b45309','stroke-width':3}));
+    if(s.lbl)s.vals.forEach((v,i)=>{if(v!=null)svg.append(svgEl('text',{x:X(i),y:Y(v)-(i===o.act?15:11),class:'ax',style:`text-anchor:middle;font-weight:700;fill:${col};paint-order:stroke;stroke:var(--card);stroke-width:3px`},(o.fl||o.fy)(v)))});
+    const li=s.vals.reduce((a,v,i)=>v!=null?i:a,-1);
+    if(li>=0&&!s.lbl)svg.append(svgEl('text',{x:X(li)+8,y:Y(s.vals[li])+4,class:'ax',style:`font-weight:700;fill:${col}`},o.fy(s.vals[li])));
+  });
+  /* Interaktif: arahkan kursor / sentuh / panah kiri-kanan untuk melihat nilai tiap titik */
+  {
+    const g=svgEl('g',{style:'display:none;pointer-events:none'}),guide=svgEl('line',{y1:Tp,y2:Tp+ih,stroke:'var(--muted)','stroke-dasharray':'4 3'});
+    const box=svgEl('rect',{rx:6,fill:'var(--card)',stroke:'var(--line)'}),txt=svgEl('g',{});
+    const hot=o.series.map(s=>svgEl('circle',{r:6.5,fill:`var(${SCOL[s.ci%5]})`,stroke:'var(--card)','stroke-width':2,style:'display:none;pointer-events:none'}));
+    g.append(guide,...hot,box,txt);
+    const hit=svgEl('rect',{x:L,y:Tp,width:iw,height:ih,fill:'transparent',style:'cursor:crosshair'});
+    svg.append(hit,g);svg.setAttribute('tabindex','0');
+    let cur=-1;
+    const show=i=>{
+      i=Math.max(0,Math.min(n-1,i));cur=i;
+      const lines=o.tip?o.tip(i):[o.x[i],...o.series.filter(s=>s.vals[i]!=null).map(s=>s.name+': '+o.fy(s.vals[i]))];
+      txt.replaceChildren();
+      lines.forEach((l,k)=>txt.append(svgEl('text',{x:0,y:k*15,class:'ax',style:`font-weight:${k?400:700};fill:var(--fg)`},l)));
+      const w=Math.max(...lines.map(l=>l.length))*6.3+18,h=lines.length*15+10,x=X(i);
+      let bx=x+14;if(bx+w>W-4)bx=x-14-w;if(bx<4)bx=4;
+      const by=Math.max(4,Math.min(Tp+8,H-h-4));
+      box.setAttribute('x',bx);box.setAttribute('y',by);box.setAttribute('width',w);box.setAttribute('height',h);
+      txt.setAttribute('transform',`translate(${bx+9},${by+16})`);
+      guide.setAttribute('x1',x);guide.setAttribute('x2',x);
+      o.series.forEach((s,k)=>{const v=s.vals[i];if(v==null)hot[k].style.display='none';else{hot[k].style.display='';hot[k].setAttribute('cx',x);hot[k].setAttribute('cy',Y(v))}});
+      g.style.display='';
+    };
+    const hide=()=>{g.style.display='none';cur=-1};
+    const at=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width;show(Math.floor((px-L)/(iw/n)))};
+    hit.addEventListener('pointermove',at);hit.addEventListener('pointerdown',at);
+    svg.addEventListener('pointerleave',hide);svg.addEventListener('blur',hide);
+    svg.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();show(cur<0?0:cur+1)}else if(e.key==='ArrowLeft'){e.preventDefault();show(cur<0?n-1:cur-1)}else if(e.key==='Escape')hide()});
+  }
+  let lx=L,ly=H-14;
+  o.series.forEach(s=>{
+    const w=s.name.length*6.1+34;if(lx+w>W-8){lx=L;ly-=15}
+    svg.append(svgEl('line',{x1:lx,x2:lx+18,y1:ly-4,y2:ly-4,stroke:`var(${SCOL[s.ci%5]})`,'stroke-width':3}));
+    svg.append(svgEl('text',{x:lx+23,y:ly,class:'ax'},s.name));lx+=w;
+  });
+  return svg;
+}
+
+/* ---------- Korpus teks 1-50 KB ---------- */
+const KBS=[1,2,5,10,50],MASTER=51200;
+const VOC='yang dan di ke dari untuk pada dengan ini itu adalah tidak akan juga dapat oleh atau sebagai karena data pohon simpul algoritma kode bit karakter frekuensi kompresi program mahasiswa kampus belajar sistem informasi teknik jaringan basis analisis waktu proses hasil uji dalam sebuah setiap lebih besar kecil nilai kunci cabang akar daun tinggi jalur pencarian'.split(' ');
+function corpTeks(){
+  const r=rng(31),w=VOC.map((_,i)=>1/(i+1)),tot=w.reduce((a,b)=>a+b,0);
+  const pick=()=>{let x=r()*tot;for(let i=0;i<w.length;i++){x-=w[i];if(x<=0)return VOC[i]}return VOC[0]};
+  let o='',cap=true,next=8+Math.floor(r()*8),c=0;
+  while(o.length<MASTER){
+    let wd=pick();if(cap){wd=wd[0].toUpperCase()+wd.slice(1);cap=false}
+    o+=wd;c++;
+    if(c>=next){o+='. ';cap=true;c=0;next=8+Math.floor(r()*8)}else o+=' ';
+  }
+  return o.slice(0,MASTER);
+}
+function corpDNA(){const r=rng(11),o=[],w=[['A',.4],['T',.35],['G',.15],['C',.1]];for(let i=0;i<MASTER;i++){let x=r(),s=0;for(const[c,p]of w){s+=p;if(x<s){o.push(c);break}}if(o.length<=i)o.push('C')}return o.join('')}
+function corpLog(){
+  const r=rng(23),m=['GET','GET','GET','POST','GET','PUT'],p=['/index.html','/api/users','/api/login','/static/app.js','/images/logo.png','/produk/12','/keranjang'],c=['200','200','200','200','304','404','500'];
+  let o='';const pk=a=>a[Math.floor(r()*a.length)];
+  while(o.length<MASTER)o+=`${pk(m)} ${pk(p)} ${pk(c)} ${Math.floor(r()*900)+100}ms\n`;
+  return o.slice(0,MASTER);
+}
+function corpAcak(){const r=rng(5),a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';let o='';for(let i=0;i<MASTER;i++)o+=a[Math.floor(r()*62)];return o}
+const CORP=[
+  {id:'teks',nama:'Teks Indonesia',gen:corpTeks},
+  {id:'dna',nama:'DNA (4 simbol)',gen:corpDNA},
+  {id:'log',nama:'Log server',gen:corpLog},
+  {id:'acak',nama:'Acak merata (62 simbol)',gen:corpAcak}
+];
+const corpCache={};
+const corpText=c=>corpCache[c.id]??(corpCache[c.id]=c.gen());
+/* Dataset berdasarkan ukuran (KB): teks acak (kata acak berbobot Zipf, seed tetap). Ukuran kecil = potongan awal ukuran besar. Dimuat awal setelah korpus tersedia. */
+activeId='kb1';$('#h-text').value=getText(activeId);renderChips();process();buildCompare();
+</script>
+<script>
+/* ---------- Tantangan Plus Huffman ---------- */
+var hRows=null,hInsights=[],hCfg=null,hDesc='',hCmp,hCmpAll;
+const curName=()=>{const d=HD.find(x=>x.id===activeId);return d?d.nama:'Input teks Anda'};
+/* Titik analisis = dataset 1, 2, 5, 10, 50 KB (dihitung dari teks dataset itu sendiri). Input manual/dokumen disisipkan sesuai ukurannya. */
+const hDs={};
+function hDsRow(kb){
+  let r=hDs[kb];
+  if(!r){const t=getText('kb'+kb),m=metrics(t,huffman(t));r=hDs[kb]={label:kb+' KB',kb,text:t,chars:m.N,before:m.ascii,bits:m.bits,header:m.header,ent:m.ent,avg:m.avg,k:m.k}}
+  return r;
+}
+function runHStudy(){
+  if(!curText)return;
+  const ds=KBS.map(kb=>Object.assign({},hDsRow(kb))),hit=ds.find(r=>r.text===curText);
+  ds.forEach(r=>{r.active=r===hit});
+  let rows=ds;
+  if(!hit){
+    const sz=M.N>=1024?fmt(M.N/1024,1)+' KB':fmt(M.N)+' kar.';
+    const inp={label:'Input '+sz,sz,input:true,active:true,chars:M.N,before:M.ascii,bits:M.bits,header:M.header,ent:M.ent,avg:M.avg,k:M.k};
+    const ix=ds.filter(r=>r.chars<=M.N).length;rows=[...ds.slice(0,ix),inp,...ds.slice(ix)];
+  }
+  hRows=rows;
+  renderHStudy();
+}
+const hAfter=(r,inc)=>r.bits+(inc?r.header:0);
+const hSave=(r,inc)=>(1-hAfter(r,inc)/r.before)*100;
+const hDir=d=>Math.abs(d)<0.5?'hampir tetap':d>0?'naik':'turun';
+/* Insight hanya membahas dataset/input yang sedang aktif (H, M, curText) dan posisinya terhadap dataset uji (hRows) */
+function hInsightList(){
+  const f=v=>fmt(v,1),act=hRows.find(r=>r.active),ai=hRows.indexOf(act),name=curName(),lab=act.label;
+  const ds=hRows.filter(r=>!r.input),avg=ds.reduce((x,r)=>x+hSave(r,0),0)/ds.length,diff=hSave(act,0)-avg;
+  const cmp=Math.abs(diff)<0.2?`sejajar dengan rata-rata dataset uji (${f(avg)}%)`:diff>0?`${f(diff)} poin lebih tinggi dari rata-rata dataset uji (${f(avg)}%)`:`${f(-diff)} poin lebih rendah dari rata-rata dataset uji (${f(avg)}%)`;
+  let pos='';
+  if(act.input){const p=hRows[ai-1],n=hRows[ai+1];pos=` Ukurannya ${p&&n?`berada di antara dataset ${p.label} (efisiensi ${f(hSave(p,0))}%) dan ${n.label} (${f(hSave(n,0))}%)`:p?`lebih besar dari semua dataset (terbesar ${p.label}, efisiensi ${f(hSave(p,0))}%)`:`lebih kecil dari semua dataset (terkecil ${n.label}, efisiensi ${f(hSave(n,0))}%)`}.`}
+  const out=[];
+  out.push({t:`Efisiensi kompresi ${lab}`,b:`${name} (${fmt(M.N)} karakter) dipadatkan dari ${fmt(M.ascii)} bit (ASCII 8-bit) menjadi ${fmt(M.bits)} bit (Huffman): rasio ${rs(M.ascii,M.bits)} dan efisiensi kompresi ${f(M.save)}%, sama dengan bagian Hasil kompresi. Rata-rata kode ${fmt(M.avg,3)} bit/karakter dibanding 8 bit/karakter pada ASCII; ${cmp}.${pos}`});
+  const lv=[...H.leaves].sort((x,y)=>y.f-x.f),top=lv[0],low=lv[lv.length-1],maxE=Math.log2(Math.max(2,M.k)),ev=M.ent/maxE;
+  const lens=lv.map(l=>({c:l.c,n:H.codes.get(l.c).length})),mn=lens.reduce((x,y)=>y.n<x.n?y:x),mx=lens.reduce((x,y)=>y.n>x.n?y:x);
+  if(M.k>1){
+    out.push({t:`Pola distribusi dan kode (${lab})`,b:`Sebaran karakter ${ev>=.95?'hampir merata':ev>=.8?'cukup miring':'sangat miring'}: entropi ${fmt(M.ent,2)} dari maksimum ${fmt(maxE,2)} bit untuk ${M.k} simbol. Karakter '${vis(top.c)}' paling sering muncul (${fmt(top.f)} kali, ${f(top.f/M.N*100)}%), sedangkan '${vis(low.c)}' paling jarang (${fmt(low.f)} kali). Kode terpendek ${mn.n} bit untuk '${vis(mn.c)}' dan terpanjang ${mx.n} bit untuk '${vis(mx.c)}'. Rata-rata kode ${fmt(M.avg,3)} bit/karakter, ${fmt(M.avg-M.ent,3)} bit di atas batas entropi ${fmt(M.ent,3)} (mencapai ${f(M.eff)}% dari batas optimal itu); Huffman menghemat ${f((1-M.bits/M.fixed)*100)}% dibanding kode panjang tetap ${Math.max(1,Math.ceil(Math.log2(M.k)))} bit.`});
+  }else out.push({t:`Pola distribusi dan kode (${lab})`,b:`${name} hanya berisi satu jenis karakter ('${vis(top.c)}'), jadi entropinya 0 dan setiap karakter cukup diberi 1 bit.`});
+  const hp=M.header/M.ascii*100,eT=hSave(act,1);
+  out.push({t:`Tabel kode dan skala data (${lab})`,b:`Tabel kode untuk ${fmt(M.k)} simbol (± ${fmt(M.header)} bit, 16 bit per simbol) setara ${f(hp)}% dari ukuran asli. Jika ikut dihitung, ukuran menjadi ${fmt(M.bits+M.header)} bit dengan rasio ${rs(M.ascii,M.bits+M.header)} dan efisiensi kompresi ${f(eT)}% (tanpa tabel kode ${f(M.save)}%). ${M.ratioH>=1?'Hasilnya tidak lebih kecil dari data asli, jadi input sependek ini tidak layak dikompresi.':hp>=5?'Beban tabel kode masih terasa pada ukuran data ini; data yang lebih besar akan memperkecil porsinya.':'Beban tabel kode kecil dibanding ukuran data, sehingga efisiensi hampir tidak berkurang.'}`});
+  return out;
+}
+function cmpNote(){
+  const el=$('#h-cmp-note');if(!el||!hCmp||!M)return;
+  const n=hCmp.length,sorted=[...hCmp].sort((x,y)=>x.m.ratio-y.m.ratio),best=sorted[0],worst=sorted[n-1];
+  const rank=sorted.filter(x=>x.m.ratio<M.ratio-1e-12).length+1;
+  const same=hCmp.find(x=>getText(x.d.id)===curText);
+  const near=[...hCmp].sort((x,y)=>Math.abs(x.m.ent-M.ent)-Math.abs(y.m.ent-M.ent))[0];
+  el.innerHTML=(same
+    ?`Input aktif adalah dataset bawaan <b>${esc(same.d.nama)}</b>: efisiensi kompresi ${fmt(M.save,1)}% (rasio ${rs(M.ascii,M.bits)}), peringkat ${rank} dari ${n} (1 = paling hemat).`
+    :`Input aktif (<b>${esc(curName())}</b>, ${fmt(M.N)} karakter) memiliki efisiensi kompresi ${fmt(M.save,1)}% (rasio ${rs(M.ascii,M.bits)}). Dibanding ${n} dataset bawaan, paling hemat ${esc(best.d.nama)} (${fmt(best.m.save,1)}%) dan paling boros ${esc(worst.d.nama)} (${fmt(worst.m.save,1)}%); entropinya (${fmt(M.ent,3)}) paling dekat dengan ${esc(near.d.nama)} (${fmt(near.m.ent,3)}).`)
+   +` Panjang rata-rata kode input ini ${fmt(M.avg,3)} bit/karakter, di antara entropi (${fmt(M.ent,3)}) dan entropi + 1 bit.`;
+}
+function renderHStudy(){
+  if(!hRows)return;
+  hDesc=`Titik analisis adalah dataset ${KBS.map(k=>k+' KB').join(', ')} (teks acak, kata berbobot Zipf, seed tetap). Input aktif: ${curName()} (${fmt(M.N)} karakter, ${fmt(M.k)} simbol unik) ${hRows.some(r=>r.input)?'ditempatkan sesuai ukurannya di antara dataset':'adalah salah satu dataset'} dan ditandai (aktif); angkanya sama dengan bagian Hasil kompresi. Rasio = Sebelum : Sesudah (bit ASCII 8-bit : bit Huffman). Efisiensi kompresi = ((Sebelum − Sesudah) / Sebelum) × 100%.`;
+  const rows=hRows.map(r=>`<tr${r.input?'':` data-kb="${r.kb}" title="Klik untuk mengunci dataset ${r.label}" style="cursor:pointer${r.active?';background:var(--accent-soft);font-weight:600':''}"`}${r.input?' style="background:var(--accent-soft);font-weight:600"':''}><td>${esc(r.label)}${r.active?' (aktif)':''}</td><td class="num">${fmt(r.chars)}</td><td class="num">${fmt(r.before)}</td><td class="num">${fmt(r.bits)}</td><td class="num">${rs(r.before,r.bits)}</td><td class="num"><b>${fmt(hSave(r,0),1)}%</b></td><td class="num">${fmt(hAfter(r,1))}</td><td class="num">${rs(r.before,hAfter(r,1))}</td><td class="num">${fmt(hSave(r,1),1)}%</td><td class="num">${fmt(r.ent,3)}</td><td class="num">${r.k}</td></tr>`).join('');
+  const ai=hRows.findIndex(r=>r.active);
+  const series=[{name:'Efisiensi kompresi / penghematan ruang (%)',ci:0,area:true,lbl:true,vals:hRows.map(r=>hSave(r,0))}];
+  const svg=lineChart(hCfg={x:hRows.map(r=>r.label),series,yTitle:'Efisiensi kompresi (penghematan, %)',xTitle:'Ukuran data (titik emas = dataset aktif)',mark:ai,act:ai,pad:10,fl:v=>fmt(v,1)+'%',fy:v=>fmt(v,v%1?1:0)+'%',title:'Grafik ukuran data terhadap efisiensi kompresi',tip:i=>{const r=hRows[i];return[r.label+(r.active?' [AKTIF]':''),fmt(r.chars)+' karakter, '+fmt(r.k)+' simbol','Hemat: '+fmt(hSave(r,0),1)+'% (rasio '+rs(r.before,r.bits)+')',fmt(r.before)+' → '+fmt(r.bits)+' bit','Dengan tabel kode: '+fmt(hSave(r,1),1)+'% (rasio '+rs(r.before,hAfter(r,1))+')','Entropi: '+fmt(r.ent,3)+' bit/karakter']}});
+  hInsights=hInsightList();
+  $('#hs-out').innerHTML=`<p class="small muted">${esc(hDesc)}</p><p class="small muted noprint">Klik baris dataset untuk mengunci sebagai input aktif.</p><div class="tbl"><table><thead><tr><th>Ukuran data</th><th class="num">Karakter</th><th class="num">Sebelum (bit)</th><th class="num">Sesudah (bit)</th><th class="num">Rasio (Sebelum : Sesudah)</th><th class="num">Efisiensi kompresi (hemat)</th><th class="num">Sesudah + tabel kode (bit)</th><th class="num">Rasio + tabel kode</th><th class="num">Efisiensi + tabel kode</th><th class="num">Entropi</th><th class="num">Simbol</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <h3 class="sub">Grafik Ukuran Data vs Efisiensi Kompresi</h3><div class="chart" id="hs-chart"></div>
+  <h3 class="sub">Insight <span class="small muted" style="font-weight:400">Fokus aktif: ${esc(hRows[ai].label)}</span></h3><div class="ins-grid">${hInsights.map((x,i)=>`<div class="ins-card"><b>${i+1}. ${esc(x.t)}</b><p>${esc(x.b)}</p></div>`).join('')}</div>`;
+  $('#hs-chart').append(svg);
+  cmpNote();
+}
+$('#hs-out').addEventListener('click',e=>{const tr=e.target.closest('tr[data-kb]');if(!tr)return;activeId='kb'+tr.dataset.kb;$('#h-text').value=getText(activeId);renderChips();process()});
+$('#hs-run').onclick=runHStudy;
+runHStudy();
+</script>
+<script>
+/* ---------- Laporan (siap cetak, semua isi terbuka penuh tanpa scroll) ---------- */
+const kv=rows=>`<div class="kv">${rows.map(([a,b])=>`<b>${a}</b><span>${b}</span>`).join('')}</div>`;
+
+async function openReport(){
+  const rb=$('#rep-body');
+  rb.innerHTML='<p class="muted">Menyusun laporan lengkap…</p>';
+  if(!curText)process();
+  if(!hRows)runHStudy();
+  buildReport();
+}
+function huffReport(){
+  let h='<h2 class="sec">1. Huffman Coding</h2>';
+  if(!H)return h+'<p>Belum ada teks yang diproses.</p>';
+  h+=`<h3>Teks masukan (${fmt(curText.length)} karakter)</h3><pre>${esc(curText)}</pre>`;
+  h+='<h3>Ringkasan</h3>'+kv([
+    ['Jumlah karakter',fmt(M.N)],['Simbol unik',fmt(M.k)],['Entropi',`${fmt(M.ent,3)} bit/karakter`],['Panjang rata-rata kode',`${fmt(M.avg,3)} bit/karakter`],
+    ['Efisiensi kompresi',`${fmt(M.save,1)}% (hemat dibanding ASCII 8-bit)`],['Optimalitas kode',M.k>1?fmt(M.eff,1)+'% (entropi / panjang rata-rata kode)':'—'],['ASCII 8-bit',`${fmt(M.ascii)} bit`],['Panjang tetap',`${fmt(M.fixed)} bit`],['Huffman',`${fmt(M.bits)} bit`],
+    ['Huffman + tabel kode',`${fmt(M.bits+M.header)} bit (perkiraan tabel ${fmt(M.header)} bit)`],['Rasio',`${rs(M.ascii,M.bits)} (Sebelum : Sesudah)`]]);
+  h+='<h3>Pohon Huffman</h3><div class="viz" id="rep-hviz"></div>';
+  const bitsAll=encode(H);
+  h+=`<h3>Hasil encode (${fmt(bitsAll.length)} bit)</h3><pre>${bitsAll}</pre>`;
+  const T2=[...H.leaves].sort((a,b)=>b.f-a.f);
+  h+=`<h3>Tabel frekuensi dan kode (${T2.length} simbol)</h3><div class="tbl"><table><thead><tr><th>Karakter</th><th class="num">Frekuensi</th><th class="num">Peluang</th><th>Kode</th><th class="num">Bit</th></tr></thead><tbody>${
+    T2.map(l=>{const c=H.codes.get(l.c);return`<tr><td><b>${esc(vis(l.c))}</b></td><td class="num">${fmt(l.f)}</td><td class="num">${fmt(l.f/M.N*100,2)}%</td><td class="mono">${c}</td><td class="num">${c.length}</td></tr>`}).join('')}</tbody></table></div>`;
+  const ms=H.merges,nm=x=>x.l?`simpul (${x.f})`:`'${esc(vis(x.c))}' (${x.f})`;
+  h+=`<h3>Langkah penggabungan (${ms.length} langkah)</h3><div class="tbl"><table><thead><tr><th class="num">Langkah</th><th>Kiri (0)</th><th>Kanan (1)</th><th class="num">Hasil</th></tr></thead><tbody>${
+    ms.map((m,i)=>`<tr><td class="num">${i+1}</td><td>${nm(m.a)}</td><td>${nm(m.b)}</td><td class="num">${m.n.f}</td></tr>`).join('')}</tbody></table></div>`;
+  h+=`<h3>Perbandingan antar dataset</h3>${$('#h-cmp').innerHTML}`;
+  return h;
+}
+function analysisReport(){
+  return '<h2 class="sec">2. Tantangan Plus: analisis</h2><h3>Huffman: ukuran data vs rasio kompresi</h3>'+$('#hs-out').innerHTML;
+}
+function buildReport(){
+  const now=new Date().toLocaleString('id-ID',{dateStyle:'full',timeStyle:'short'});
+  $('#rep-body').innerHTML=`<h1>Laporan Huffman Coding</h1><p class="small muted">Huffman Coding · dibuat ${now}</p>`+huffReport()+analysisReport();
+  if(H&&$('#rep-hviz'))drawStep(H.merges.length,$('#rep-hviz'));
+}
+
+let printRestore=null;
+window.addEventListener('beforeprint',()=>{
+  try{
+    if(!$('#sec-rep').hidden){
+      if(!$('#rep-body').innerHTML.trim())buildReport();
+    }else if(!$('#sec-huff').hidden && H){
+      const prevTbl=$('#h-tbl').innerHTML,prevEnc=$('#h-enc').innerHTML;
+      const T2=[...H.leaves].sort((a,b)=>b.f-a.f);
+      $('#h-tbl').innerHTML=T2.map(l=>{const c=H.codes.get(l.c);return`<tr><td><b>${esc(vis(l.c))}</b></td><td class="num">${fmt(l.f)}</td><td class="num">${fmt(l.f/M.N*100,2)}%</td><td class="mono">${c}</td><td class="num">${c.length}</td></tr>`}).join('');
+      const fullBits=encode(H);
+      $('#h-enc').innerHTML=`${esc(H.chars.map(vis).join(''))} → ${H.chars.map(c=>H.codes.get(c)).join(' ')}<br><span class="muted">${fmt(M.bits)} bit total (lengkap: ${fullBits})</span>`;
+      printRestore=()=>{$('#h-tbl').innerHTML=prevTbl;$('#h-enc').innerHTML=prevEnc};
+    }
+  }catch(e){}
+});
+window.addEventListener('afterprint',()=>{
+  if(printRestore){try{printRestore()}catch(e){}printRestore=null}
+});
+if(location.hash==='#laporan')showTab('laporan');
+</script>
+<script>
+/* ---------- Pembuat PDF mini (Helvetica/Courier bawaan, tanpa pustaka) ---------- */
+const PMAP={'→':'->','←':'<-','↔':'<->','⋯':'...','…':'...','★':'*','✓':'v','✗':'x','≈':'~','␣':'[spasi]','↵':'[nl]','⇥':'[tab]','—':'-','–':'-','’':"'",'‘':"'",'“':'"','”':'"','≤':'<=','≥':'>=','−':'-','⁻':'-','₂':'2','²':'2','ⁿ':'n','×':'x','µ':'u','·':'-','±':'+/-'};
+function pclean(s){return String(s).replace(/\u00b5/g,'u').replace(/\t/g,' ').replace(/[^\x00-\xff]/g,c=>PMAP[c]??'?').replace(/[\x00-\x08\x0b-\x1f]/g,' ').replace(/[\u00ad\u00a0]/g,' ')}
+class Pdf{
+  constructor(){this.W=595.28;this.H=841.89;this.M=42;this.pages=[];this.cv=document.createElement('canvas').getContext('2d');this.newPage()}
+  newPage(){this.ops=[];this.pages.push(this.ops);this.y=this.M}
+  get bottom(){return this.H-this.M-12}
+  get cw(){return this.W-2*this.M}
+  ensure(h){if(this.y+h>this.bottom)this.newPage()}
+  f(n){return (+n).toFixed(2)}
+  col(hex,stroke){const n=parseInt(hex.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255].map(v=>v.toFixed(3)).join(' ')+(stroke?' RG':' rg')}
+  esc(s){return pclean(s).replace(/\n/g,' ').replace(/[\\()]/g,'\\$&')}
+  width(s,size,font){
+    s=pclean(s);if(font==='C')return s.length*size*.6;
+    this.cv.font=`${font==='B'?'bold ':''}${size}px Helvetica,Arial,"Liberation Sans",sans-serif`;
+    return this.cv.measureText(s).width*1.015;
+  }
+  text(x,y,s,o={}){
+    const size=o.size||10,font=o.font||'R',w=this.width(s,size,font);
+    let tx=x;if(o.align==='c')tx=x-w/2;else if(o.align==='r')tx=x-w;
+    this.ops.push(`BT /F${font} ${size} Tf ${this.col(o.color||'#111111')} ${this.f(tx)} ${this.f(this.H-y)} Td (${this.esc(s)}) Tj ET`);
+  }
+  line(x1,y1,x2,y2,o={}){this.ops.push(`${this.col(o.color||'#999999',1)} ${o.w||1} w ${o.dash?'[3 2] 0 d':'[] 0 d'} ${this.f(x1)} ${this.f(this.H-y1)} m ${this.f(x2)} ${this.f(this.H-y2)} l S`)}
+  rect(x,y,w,h,o={}){
+    const op=o.fill&&o.stroke?'B':o.fill?'f':'S';
+    this.ops.push(`${o.fill?this.col(o.fill):''} ${o.stroke?this.col(o.stroke,1):''} ${o.w||.8} w [] 0 d ${this.f(x)} ${this.f(this.H-y-h)} ${this.f(w)} ${this.f(h)} re ${op}`);
+  }
+  circle(cx,cy,r,o={}){
+    const k=.5523*r,X=cx,Y=this.H-cy,f=this.f.bind(this),op=o.fill&&o.stroke?'B':o.fill?'f':'S';
+    this.ops.push(`${o.fill?this.col(o.fill):''} ${o.stroke?this.col(o.stroke,1):''} ${o.w||1.2} w ${o.dash?'[2 2] 0 d':'[] 0 d'} ${f(X+r)} ${f(Y)} m ${f(X+r)} ${f(Y+k)} ${f(X+k)} ${f(Y+r)} ${f(X)} ${f(Y+r)} c ${f(X-k)} ${f(Y+r)} ${f(X-r)} ${f(Y+k)} ${f(X-r)} ${f(Y)} c ${f(X-r)} ${f(Y-k)} ${f(X-k)} ${f(Y-r)} ${f(X)} ${f(Y-r)} c ${f(X+k)} ${f(Y-r)} ${f(X+r)} ${f(Y-k)} ${f(X+r)} ${f(Y)} c h ${op}`);
+  }
+  poly(pts,o={}){
+    if(pts.length<2)return;
+    this.ops.push(`${this.col(o.color||'#333333',1)} ${o.w||1.5} w [] 0 d 1 j ${pts.map((p,i)=>`${this.f(p[0])} ${this.f(this.H-p[1])} ${i?'l':'m'}`).join(' ')} S`);
+  }
+  wrap(s,w,size,font){
+    const out=[];
+    for(const seg of pclean(s).split('\n')){
+      let cur='';
+      for(const wd of seg.split(/ +/)){
+        const t=cur?cur+' '+wd:wd;
+        if(this.width(t,size,font)<=w){cur=t;continue}
+        if(cur){out.push(cur);cur=''}
+        if(this.width(wd,size,font)<=w){cur=wd;continue}
+        let c='';for(const ch of wd){if(this.width(c+ch,size,font)>w){out.push(c);c=ch}else c+=ch}cur=c;
+      }
+      out.push(cur);
+    }
+    return out;
+  }
+  para(s,o={}){
+    const size=o.size||10,font=o.font||'R',x=o.x||this.M,w=o.w||(this.W-this.M-x),lh=size*1.42;
+    for(const l of this.wrap(s,w,size,font)){this.ensure(lh);this.text(x,this.y+size,l,{size,font,color:o.color});this.y+=lh}
+    this.y+=o.gap??4;
+  }
+  h1(s){this.ensure(40);this.text(this.M,this.y+20,s,{size:20,font:'B',color:'#1e1b4b'});this.y+=30}
+  h2(s){this.ensure(46);this.y+=8;this.text(this.M,this.y+14,s,{size:14,font:'B',color:'#312e81'});this.line(this.M,this.y+19,this.W-this.M,this.y+19,{color:'#4f46e5',w:1.5});this.y+=28}
+  h3(s){this.ensure(30);this.y+=4;this.text(this.M,this.y+10,s,{size:10.5,font:'B',color:'#111111'});this.y+=17}
+  kv(rows){const w=150;for(const[a,b]of rows){const ls=this.wrap(b,this.cw-w,9.5,'R');this.ensure(ls.length*13+2);this.text(this.M,this.y+9.5,a,{size:9.5,font:'B',color:'#555555'});ls.forEach((l,i)=>this.text(this.M+w,this.y+9.5+i*13,l,{size:9.5}));this.y+=ls.length*13+2}this.y+=4}
+  table(cols,rows,o={}){
+    const size=o.size||8.5,pad=3.5,lh=size*1.3,tot=cols.reduce((a,c)=>a+c.w,0),ws=cols.map(c=>c.w/tot*this.cw);
+    const hl=cols.map((c,i)=>this.wrap(c.t,ws[i]-pad*2,size,'B')),hn=Math.max(...hl.map(l=>l.length)),hh=hn*lh+pad*2;const head=()=>{this.ensure(hh+2);this.rect(this.M,this.y,this.cw,hh,{fill:'#eef1f8'});let x=this.M;hl.forEach((ls,i)=>{ls.forEach((l,j)=>this.text(cols[i].a==='r'?x+ws[i]-pad:x+pad,this.y+pad+size+j*lh,l,{size,font:'B',align:cols[i].a==='r'?'r':'l'}));x+=ws[i]});this.y+=hh};
+    head();
+    for(const r of rows){
+      const cells=r.map((v,i)=>this.wrap(String(v),ws[i]-pad*2,size,cols[i].mono?'C':'R')),n=Math.max(...cells.map(c=>c.length)),h=n*lh+pad*2;
+      const before=this.pages.length;this.ensure(h);if(this.pages.length>before)head();
+      let x=this.M;
+      cells.forEach((ls,i)=>{ls.forEach((l,j)=>this.text(cols[i].a==='r'?x+ws[i]-pad:x+pad,this.y+pad+size+j*lh,l,{size,align:cols[i].a==='r'?'r':'l',font:cols[i].mono?'C':'R'}));x+=ws[i]});
+      this.y+=h;this.line(this.M,this.y,this.W-this.M,this.y,{color:'#d5dae6',w:.5});
+    }
+    this.y+=8;
+  }
+  build(footer){
+    const n=this.pages.length;
+    this.pages.forEach((ops,i)=>{this.ops=ops;this.text(this.M,this.H-22,footer,{size:8,color:'#777777'});this.text(this.W-this.M,this.H-22,`Halaman ${i+1} / ${n}`,{size:8,color:'#777777',align:'r'})});
+    const objs=[];objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+    objs[2]=`<< /Type /Pages /Kids [${this.pages.map((_,i)=>`${7+2*i} 0 R`).join(' ')}] /Count ${n} >>`;
+    [['Helvetica'],['Helvetica-Bold'],['Courier']].forEach((f,i)=>objs[3+i]=`<< /Type /Font /Subtype /Type1 /BaseFont /${f[0]} /Encoding /WinAnsiEncoding >>`);
+    this.pages.forEach((ops,i)=>{
+      const s=ops.join('\n');
+      objs[6+2*i]=`<< /Length ${s.length} >>\nstream\n${s}\nendstream`;
+      objs[7+2*i]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.W} ${this.H}] /Resources << /Font << /FR 3 0 R /FB 4 0 R /FC 5 0 R >> >> /Contents ${6+2*i} 0 R >>`;
+    });
+    let out='%PDF-1.4\n',off=[];
+    for(let i=1;i<objs.length;i++){off[i]=out.length;out+=`${i} 0 obj\n${objs[i]}\nendobj\n`}
+    const x0=out.length;
+    out+=`xref\n0 ${objs.length}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${x0}\n%%EOF`;
+    const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;
+    return new Blob([u],{type:'application/pdf'});
+  }
+  chart(o){
+    const W=this.cw,H=o.h||200,x0=this.M,L=50,R=44,Tp=22,B=48,iw=W-L-R,ih=H-Tp-B;
+    this.ensure(H+8);const y0=this.y,ys=yScale(o.series,o),n=o.x.length;
+    const X=i=>x0+L+iw*(i+.5)/n,Y=v=>y0+Tp+ih*(1-ys.map(v));
+    if(o.mark!=null&&o.mark>=0)this.rect(X(o.mark)-iw/n/2,y0+Tp,iw/n,ih,{fill:'#e3e7f6'});
+    ys.ticks.forEach(t=>{this.line(x0+L,Y(t),x0+W-R,Y(t),{color:'#dde2ee',w:.5});this.text(x0+L-5,Y(t)+3,o.fy(t),{size:7.5,align:'r',color:'#555555'})});
+    o.x.forEach((lb,i)=>this.text(X(i),y0+Tp+ih+12,lb,{size:8,align:'c',color:'#333333',font:i===o.mark?'B':'R'}));
+    this.text(x0+L+iw/2,y0+Tp+ih+24,o.xTitle||'',{size:8,font:'B',align:'c'});
+    this.text(x0,y0+8,o.yTitle||'',{size:8,font:'B'});
+    o.series.forEach(s=>{
+      const c=PCOL[s.ci%5],pts=s.vals.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);
+      this.poly(pts,{color:c,w:s.bold===false?1:2});
+      pts.forEach(p=>this.circle(p[0],p[1],2.6,{fill:'#ffffff',stroke:c,w:1.4}));
+      if(o.act!=null&&o.act>=0&&s.vals[o.act]!=null)this.circle(X(o.act),Y(s.vals[o.act]),5,{fill:'#f59e0b',stroke:'#b45309',w:1.6});
+      if(s.lbl)s.vals.forEach((v,i)=>{if(v!=null)this.text(X(i),Y(v)-8,(o.fl||o.fy)(v),{size:8,font:'B',color:c,align:'c'})});
+      const li=s.vals.reduce((a,v,i)=>v!=null?i:a,-1);
+      if(li>=0&&!s.lbl)this.text(X(li)+6,Y(s.vals[li])+3,o.fy(s.vals[li]),{size:8,font:'B',color:c});
+    });
+    let lx=x0+L;const ly=y0+H-4;
+    o.series.forEach(s=>{const w=this.width(s.name,8,'R')+30;if(lx+w>x0+W){lx=x0+L}this.line(lx,ly-3,lx+14,ly-3,{color:PCOL[s.ci%5],w:2.5});this.text(lx+18,ly,s.name,{size:8});lx+=w});
+    this.y+=H+6;
+  }
+}
+</script>
+<script>
+/* ---------- Gambar pohon ke PDF ---------- */
+const PK={lca:['#f59e0b','#fef3c7'],path:['#6366f1','#dbe0ff'],anc:['#9333ea','#f1e3ff'],other:['#16a34a','#d9f5e3'],inner:['#0ea5e9','#d8f0fc']};
+function pdfTree(p,root,o){
+  let c=0,maxd=0;
+  const kids=n=>[n.l,n.r].filter(Boolean);
+  const lay=(n,d)=>{n.dp=d;if(d>maxd)maxd=d;
+    if(o.leafMode){const ks=kids(n);if(!ks.length){n.cx=c++;return}ks.forEach(k=>lay(k,d+1));n.cx=(ks[0].cx+ks[ks.length-1].cx)/2}
+    else{if(n.l)lay(n.l,d+1);n.cx=c++;if(n.r)lay(n.r,d+1)}};
+  lay(root,0);
+  const dx=Math.min(o.maxDx||46,p.cw/c),r=Math.min(13,dx*.42),dy=Math.min(54,(o.maxH-26)/(maxd+1)),H=(maxd+1)*dy+16;
+  p.ensure(H+4);
+  const x0=p.M+(p.cw-c*dx)/2,y0=p.y+6+r;
+  const px=n=>x0+(n.cx+.5)*dx,py=n=>y0+n.dp*dy;
+  const edges=n=>kids(n).forEach(k=>{
+    const hot=o.hot&&o.hot(n,k);
+    p.line(px(n),py(n),px(k),py(k),{color:hot?'#6366f1':'#4b5563',w:hot?2.4:1});
+    if(o.edgeLabel){const mx=(px(n)+px(k))/2,my=(py(n)+py(k))/2;p.rect(mx-4,my-5,8,9,{fill:'#ffffff',stroke:'#cbd2e1',w:.4});p.text(mx,my+2.5,k===n.l?'0':'1',{size:6.5,align:'c',font:'B'})}
+    edges(k)});
+  const nodes=n=>{
+    const s=o.style(n),x=px(n),y=py(n);
+    if(s.gap){p.rect(x-30,y-6,60,12,{fill:'#ffffff',stroke:'#6b7280',w:.7});p.text(x,y+2.5,s.label,{size:6.5,align:'c'})}
+    else{
+      p.circle(x,y,r,{fill:s.fill,stroke:s.stroke,w:1.6});
+      if(r>=6)p.text(x,y+Math.min(3.2,r*.3),s.label,{size:Math.min(8.5,r*.85),font:'B',align:'c'});
+      if(s.sub&&r>=6)p.text(x,y+r+7,s.sub,{size:6.5,align:'c',color:s.subColor||'#555555'});
+    }
+    kids(n).forEach(nodes)};
+  edges(root);nodes(root);
+  p.y+=H+4;
+}
+/* ---------- Susun dokumen PDF (sesuai tab aktif, tanpa pemotongan data) ---------- */
+function activeTab(){
+  if(!$('#sec-huff').hidden)return'huffman';
+  if(!$('#sec-rep').hidden)return'laporan';
+  return'huffman';
+}
+function appendHuffPdf(p,secLabel){
+  p.h2(secLabel+'Huffman Coding');
+  p.h3(`1. Input dan ringkasan (${fmt(curText.length)} karakter)`);
+  p.para(curText,{font:'C',size:8,color:'#222222'});
+  p.kv([['Jumlah karakter',fmt(M.N)],['Simbol unik',fmt(M.k)],['Entropi',fmt(M.ent,3)+' bit/karakter'],['Panjang rata-rata kode',fmt(M.avg,3)+' bit/karakter'],
+    ['Sebelum (ASCII 8-bit)',fmt(M.ascii)+' bit'],['Sesudah (Huffman)',fmt(M.bits)+' bit'],['Sesudah + tabel kode',fmt(M.bits+M.header)+' bit (tabel ≈ '+fmt(M.header)+' bit)'],
+    ['Efisiensi kompresi',`${fmt(M.save,1)}% (hemat dibanding ASCII 8-bit)`],['Rasio',`${rs(M.ascii,M.bits)} (Sebelum : Sesudah)`]]);
+  p.h3('2. Pohon Huffman (cabang kiri = 0, kanan = 1)');
+  if(H.leaves.length>48)p.para(`Jumlah simbol (${H.leaves.length}) terlalu banyak untuk digambar jelas. Lihat tabel kode lengkap di bawah.`,{size:9});
+  else pdfTree(p,H.root,{leafMode:1,edgeLabel:1,maxH:300,maxDx:44,hot:()=>0,style:n=>{const k=n.l?(n===H.root?'anc':'inner'):'other',[s,f]=PK[k];return{stroke:s,fill:f,label:n.l?String(n.f):vis(n.c),sub:n.l?'':`(${n.f})`}}});
+  const nm=x=>x.l?`simpul (${x.f})`:`'${vis(x.c)}' (${x.f})`;
+  p.h3(`3. Proses pembentukan pohon (${H.merges.length} langkah)`);
+  p.table([{t:'Langkah',w:1,a:'r'},{t:'Kiri (0)',w:3},{t:'Kanan (1)',w:3},{t:'Hasil gabungan',w:2,a:'r'}],H.merges.map((m,i)=>[i+1,nm(m.a),nm(m.b),m.n.f]));
+  const T2=[...H.leaves].sort((a,b)=>b.f-a.f);
+  p.h3(`4. Tabel frekuensi & kode lengkap (${T2.length} simbol)`);
+  p.table([{t:'Karakter',w:2},{t:'Frekuensi',w:2,a:'r'},{t:'Peluang',w:2,a:'r'},{t:'Kode',w:4,mono:1},{t:'Bit',w:1,a:'r'}],T2.map(l=>{const c=H.codes.get(l.c);return[vis(l.c),fmt(l.f),fmt(l.f/M.N*100,2)+'%',c,c.length]}));
+  p.h3('5. Encode dan decode');
+  const bits=encode(H),okDec=decode(H,bits).text===curText;
+  p.para(`Hasil encode (${fmt(bits.length)} bit lengkap):`,{size:9});
+  p.para(bits,{font:'C',size:8});
+  p.para(`Verifikasi: dekode seluruh ${fmt(bits.length)} bit ${okDec?'menghasilkan teks asli secara persis (lossless).':'GAGAL cocok dengan teks asli.'}`,{size:9,font:'B',color:okDec?'#15803d':'#b91c1c'});
+  p.h3('6. Perbandingan antar dataset (termasuk input aktif)');
+  const cmpRows=hCmpAll.map(({d,m,cur})=>{return[d.nama+(cur&&d.id!=='__input'?' (input aktif)':''),fmt(m.N),m.k,fmt(m.ascii),fmt(m.bits),rs(m.ascii,m.bits),fmt(m.save,1)+'%',fmt(m.ent,3),fmt(m.avg,3)]});
+  p.table([{t:'Dataset',w:3.2},{t:'Karakter',w:1.5,a:'r'},{t:'Simbol',w:1.2,a:'r'},{t:'ASCII',w:1.6,a:'r'},{t:'Huffman',w:1.6,a:'r'},{t:'Rasio',w:1.5,a:'r'},{t:'Efisiensi kompresi',w:1.5,a:'r'},{t:'Entropi',w:1.4,a:'r'},{t:'Rata2 bit',w:1.4,a:'r'}],cmpRows,{size:7.8});
+  p.h3('7. Tantangan Plus: ukuran data vs rasio kompresi');
+  p.para('Rasio = Sebelum : Sesudah; efisiensi kompresi = penghematan terhadap ASCII 8-bit (%). Kolom "Sesudah" tidak menyertakan tabel kode; kolom "Sesudah + tabel" menambahkan 16 bit per simbol.',{size:8.5,color:'#555555'});
+  p.para(hDesc,{size:8.5,color:'#555555'});
+  p.table([{t:'Ukuran data',w:2.3},{t:'Karakter',w:1.2,a:'r'},{t:'Sebelum (bit)',w:1.5,a:'r'},{t:'Sesudah (bit)',w:1.5,a:'r'},{t:'Rasio',w:1.4,a:'r'},{t:'Efisiensi kompresi',w:1.5,a:'r'},{t:'Sesudah + tabel (bit)',w:1.7,a:'r'},{t:'Rasio + tabel',w:1.4,a:'r'},{t:'Efisiensi + tabel',w:1.5,a:'r'},{t:'Entropi',w:1.2,a:'r'},{t:'Simbol',w:1}],
+    hRows.map(r=>[r.label+(r.active?' (aktif)':''),fmt(r.chars),fmt(r.before),fmt(r.bits),rs(r.before,r.bits),fmt(hSave(r,0),1)+'%',fmt(hAfter(r,1)),rs(r.before,hAfter(r,1)),fmt(hSave(r,1),1)+'%',fmt(r.ent,3),r.k]),{size:7.2});
+  p.ensure(250);p.h3('Grafik Ukuran Data vs Efisiensi Kompresi');
+  p.chart(Object.assign({},hCfg,{h:215}));
+  p.h3('Insight Huffman');
+  hInsights.forEach((x,i)=>p.para(`${i+1}. ${x.t}: ${x.b}`,{size:9.5,x:p.M+6}));
+}
+async function buildPdfDoc(mode){
+  mode=mode||activeTab();
+  if(mode==='huffman'||mode==='laporan'){
+    if(!curText)process();
+    if(!hRows)runHStudy();
+  }
+  await sleep(10);
+  const p=new Pdf(),now=new Date().toLocaleString('id-ID',{dateStyle:'full',timeStyle:'short'});
+  if(mode==='huffman'){
+    p.h1('Laporan Huffman Coding');
+    p.para('Huffman Lab - Visualisasi & Analisis Lengkap Huffman Coding. Dibuat '+now+'.',{size:9.5,color:'#555555',gap:8});
+    appendHuffPdf(p,'');
+    return{blob:p.build('Huffman Lab - Laporan Huffman Coding'),filename:'Laporan-Huffman.pdf'};
+  }
+  p.h1('Laporan Tantangan Plus');
+  p.para('Visualisasi Tree: Huffman Coding',{size:11.5,color:'#333333'});
+  p.para('Aplikasi Huffman Lab. Dibuat '+now+'.',{size:9,color:'#666666',gap:8});
+  p.kv([['Produk akhir','Aplikasi web, dataset yang digunakan, hasil analisis (tabel dan grafik), dan insight.'],
+    ['Dataset Huffman','Empat korpus teks (Teks Indonesia, DNA, Log server, Acak merata), masing-masing 1, 5, 10, dan 50 KB'+(hcache.file?', ditambah file unggahan':'')+'.'],]);
+  appendHuffPdf(p,'');
+  return{blob:p.build('Huffman Lab - Laporan Tantangan Plus (Huffman Coding)'),filename:'Laporan-Tantangan-Plus.pdf'};
+}
+
+/* ---------- Menu Unduh PDF & Opsi Print ---------- */
+const pdfBtn=$('#pdf-btn'),pdfMenu=$('#pdf-menu'),pdfMsg=$('#pdf-msg');
+function closePdfMenu(){pdfMenu.hidden=true;pdfBtn.setAttribute('aria-expanded','false')}
+pdfBtn.onclick=e=>{
+  e.stopPropagation();
+  const open=pdfMenu.hidden;
+  pdfMenu.hidden=!open;
+  pdfBtn.setAttribute('aria-expanded',String(open));
+};
+document.addEventListener('click',e=>{
+  if(!pdfMenu.hidden&&!pdfMenu.contains(e.target)&&e.target!==pdfBtn)closePdfMenu();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!pdfMenu.hidden)closePdfMenu();
+});
+$('#opt-dl-pdf').onclick=async()=>{
+  closePdfMenu();
+  const mode=activeTab();
+  pdfBtn.disabled=true;pdfMsg.textContent='Menyusun PDF ('+mode.toUpperCase()+')…';
+  try{
+    await sleep(20);
+    const{blob,filename}=await buildPdfDoc(mode);window.__pdfBlob=blob;
+    const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;
+    if(dl){
+      pdfMsg.textContent='Menunggu konfirmasi simpan…';
+      await dl.save({filename,data:blob});
+      pdfMsg.textContent='PDF disimpan ('+filename+').';
+    }else{
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url;a.download=filename;
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),10000);
+      pdfMsg.textContent='PDF diunduh ('+filename+').';
+    }
+  }catch(e){
+    pdfMsg.textContent=e&&e.code==='declined'?'Penyimpanan dibatalkan.':'Gagal membuat PDF'+(e&&(e.code||e.message)?' ('+(e.code||e.message)+')':'')+'.';
+  }finally{pdfBtn.disabled=false}
+};
+$('#opt-print-pdf').onclick=()=>{
+  closePdfMenu();
+  const mode=activeTab();
+  pdfMsg.textContent='Membuka dialog cetak ('+mode.toUpperCase()+')…';
+  setTimeout(()=>{
+    try{window.print()}catch(e){}
+    pdfMsg.textContent='';
+  },30);
+};
+</script>
+
+</body></html>
